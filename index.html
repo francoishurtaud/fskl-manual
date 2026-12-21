@@ -4425,7 +4425,7 @@ class Component extends DCLogic {
   componentDidMount(){
     this._emb=(()=>{ try{ return window.self!==window.top; }catch(e){ return true; } })();
     this._msg=(e)=>{ const d=e.data; if(!d||typeof d!=='object'||e.source!==window.parent) return; if(d.fskl==='ready') this.setState({canExpand:true}); if(d.fskl==='expanded') this.setState({expanded:!!d.on}); };
-    window.addEventListener('message',this._msg); if(this._emb){ try{ window.parent.postMessage({fskl:'hello'},'*'); }catch(e){} }
+    window.addEventListener('message',this._msg); if(this._emb){ let n=0; const hi=()=>{ if(this.state.canExpand||n++>40) return; try{ window.parent.postMessage({fskl:'hello'},'*'); }catch(e){} setTimeout(hi,500); }; hi(); }
     this._escX=(e)=>{ if(e.key==='Escape'&&this.state.expanded&&!this.state.lightbox&&!this.state.searchOpen&&!this.state.navOpen) this.expand(false); }; window.addEventListener('keydown',this._escX);
     let lang='en', view='home', qa={}, reviewer='', pageBg='vellum';
     try{
@@ -4537,7 +4537,7 @@ class Component extends DCLogic {
   pngBg(src,bg){ const s=String(src||''); if(!/\.png$/i.test(s)||/(p041_1|c55_web_v2|safe-area)\.png$/i.test(s)) return bg; return /^(#FFFFFF|#F9F1EC|#EDE5DF|var\(--card\))$/i.test(bg)?'transparent':bg; }
   setBg=(v)=>{ try{localStorage.setItem('fskl-bg',v);}catch(e){} document.body.style.background=v==='white'?'#FFFFFF':'#F9F1EC'; this.setState({pageBg:v}); };
   expand=(on)=>{ if(!this._emb) return; try{ window.parent.postMessage({fskl:on?'expand':'collapse'},'*'); }catch(e){} };
-  startManual=()=>{ if(this.state.canExpand) this.expand(true);
+  startManual=()=>{ if(this._emb){ this.expand(true); if(!this.state.canExpand) try{ console.warn('[FSKL] The page embedding the manual did not answer. Check that the Squarespace Code Block is the latest version (it must contain "fskl-lock").'); }catch(e){} }
     this.setState({welcomeOut:true}); setTimeout(()=>{ this.setState({welcome:false}); window.scrollTo(0,0); },420); };
   toggleFs=()=>this.expand(!this.state.expanded);
   setLang=(l)=>{ try{localStorage.setItem('fskl-lang',l);}catch(e){} document.documentElement.lang=l; this.setState({lang:l}); };
