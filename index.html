@@ -4423,7 +4423,10 @@ class Component extends DCLogic {
   cache = {}; idx = {};
 
   componentDidMount(){
-    this._fs=()=>this.setState({fsOn:!!(document.fullscreenElement||document.webkitFullscreenElement)}); document.addEventListener('fullscreenchange',this._fs); document.addEventListener('webkitfullscreenchange',this._fs);
+    this._emb=(()=>{ try{ return window.self!==window.top; }catch(e){ return true; } })();
+    this._msg=(e)=>{ const d=e.data; if(!d||typeof d!=='object'||e.source!==window.parent) return; if(d.fskl==='ready') this.setState({canExpand:true}); if(d.fskl==='expanded') this.setState({expanded:!!d.on}); };
+    window.addEventListener('message',this._msg); if(this._emb){ try{ window.parent.postMessage({fskl:'hello'},'*'); }catch(e){} }
+    this._escX=(e)=>{ if(e.key==='Escape'&&this.state.expanded&&!this.state.lightbox&&!this.state.searchOpen&&!this.state.navOpen) this.expand(false); }; window.addEventListener('keydown',this._escX);
     let lang='en', view='home', qa={}, reviewer='', pageBg='vellum';
     try{
       const n=(navigator.language||'').toLowerCase();
@@ -4533,14 +4536,10 @@ class Component extends DCLogic {
   bgMode(){ const v=(this.props&&this.props.pageBackground)||'vellum'; if(typeof document!=='undefined') document.body.style.background=v==='white'?'#FFFFFF':'#F9F1EC'; return v; }
   pngBg(src,bg){ const s=String(src||''); if(!/\.png$/i.test(s)||/(p041_1|c55_web_v2|safe-area)\.png$/i.test(s)) return bg; return /^(#FFFFFF|#F9F1EC|#EDE5DF|var\(--card\))$/i.test(bg)?'transparent':bg; }
   setBg=(v)=>{ try{localStorage.setItem('fskl-bg',v);}catch(e){} document.body.style.background=v==='white'?'#FFFFFF':'#F9F1EC'; this.setState({pageBg:v}); };
-  startManual=()=>{ const d=document, el=d.documentElement; const can=d.fullscreenEnabled||d.webkitFullscreenEnabled;
-    if(can&&!(d.fullscreenElement||d.webkitFullscreenElement)){ try{ const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
-    else if(!can){ let emb=false; try{ emb=window.self!==window.top; }catch(e){ emb=true; } if(emb&&/iPhone|iPod/.test(navigator.userAgent)){ try{ const u=new URL(location.href); u.hash=''; u.searchParams.set('nowelcome','1'); window.open(u.toString(),'_blank','noopener'); }catch(e){} } }
+  expand=(on)=>{ if(!this._emb) return; try{ window.parent.postMessage({fskl:on?'expand':'collapse'},'*'); }catch(e){} };
+  startManual=()=>{ if(this.state.canExpand) this.expand(true);
     this.setState({welcomeOut:true}); setTimeout(()=>{ this.setState({welcome:false}); window.scrollTo(0,0); },420); };
-  toggleFs=()=>{ const d=document, el=d.documentElement; const on=d.fullscreenElement||d.webkitFullscreenElement; const can=d.fullscreenEnabled||d.webkitFullscreenEnabled;
-    if(on){ (d.exitFullscreen||d.webkitExitFullscreen).call(d); return; }
-    if(can){ const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el); if(r&&r.catch) r.catch(()=>window.open(location.href,'_blank','noopener')); return; }
-    window.open(location.href,'_blank','noopener'); };
+  toggleFs=()=>this.expand(!this.state.expanded);
   setLang=(l)=>{ try{localStorage.setItem('fskl-lang',l);}catch(e){} document.documentElement.lang=l; this.setState({lang:l}); };
   copy=(text)=>{
     const done=()=>{ this.setState({copied:text}); clearTimeout(this.ct); this.ct=setTimeout(()=>this.setState({copied:''}),1500); };
@@ -4826,7 +4825,7 @@ class Component extends DCLogic {
       pageBg:this.bgMode()==='white'?'#FFFFFF':'#F9F1EC', cardBg:this.bgMode()==='white'?'#F9F1EC':'#FFFFFF', isWhite:st.pageBg==='white', isVellum:st.pageBg!=='white', whiteRing:st.pageBg==='white'?'#002654':'transparent', vellumRing:st.pageBg!=='white'?'#002654':'transparent', setWhite:()=>this.setBg('white'), setVellum:()=>this.setBg('vellum'),
       ui, narrow, small, hdrPad:small?12:24, logoH:small?26:34, showManualLabel:w>=1100, searchFlex:small?'1 1 auto':'0 1 320px',
       q:st.q, onQuery:(e)=>this.setState({q:e.target.value,searchOpen:true}), openSearch:()=>this.setState({searchOpen:true}),
-      isEn:lang==='en', isFr:lang==='fr', welcome:!!this.state.welcome, onStart:this.startManual, wOp:this.state.welcomeOut?'0':'1', wStart:lang==='fr'?'Commencer':'Get started', setEn:()=>this.setLang('en'), setFr:()=>this.setLang('fr'), fsShow:(()=>{ try{ return !!(document.fullscreenEnabled||document.webkitFullscreenEnabled||window.self!==window.top); }catch(e){ return true; } })(), fsOn:!!this.state.fsOn, fsOff:!this.state.fsOn, onFs:this.toggleFs, fsLabel:this.state.fsOn?(lang==='fr'?'Quitter le plein écran':'Exit full screen'):(lang==='fr'?'Plein écran':'Full screen'),
+      isEn:lang==='en', isFr:lang==='fr', welcome:!!this.state.welcome, onStart:this.startManual, wOp:this.state.welcomeOut?'0':'1', wStart:lang==='fr'?'Commencer':'Get started', setEn:()=>this.setLang('en'), setFr:()=>this.setLang('fr'), fsShow:!!this.state.canExpand, fsOn:!!this.state.expanded, fsOff:!this.state.expanded, onFs:this.toggleFs, fsLabel:this.state.expanded?(lang==='fr'?'Réduire':'Exit full window'):(lang==='fr'?'Agrandir à la fenêtre':'Expand to full window'),
       enBg:lang==='en'?'#002654':'#FFFFFF', enFg:lang==='en'?'#FFFFFF':'#002654', frBg:lang==='fr'?'#002654':'#FFFFFF', frFg:lang==='fr'?'#FFFFFF':'#002654',
       toggleNav:()=>this.setState({navOpen:!this.state.navOpen}), closeNav:()=>this.setState({navOpen:false}), goHome:()=>this.go('home'),
       showScrim:narrow&&st.navOpen, showCollapse:true, showExpand:false, rail:collapsed, notRail:!collapsed,
